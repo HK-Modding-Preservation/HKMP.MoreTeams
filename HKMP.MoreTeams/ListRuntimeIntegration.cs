@@ -3,13 +3,17 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Modding;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HKMP.MoreTeams;
 
 internal static class ListRuntimeIntegration {
     private const BindingFlags InstanceFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const BindingFlags StaticFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+    private const string MoreTeamsSettingsButtonName = "HKMP.MoreTeams_Settings";
+    private const float ModMenuEntryHeight = 105f;
     private static MoreTeamsClientAddon _clientAddon;
     private static MoreTeamsServerAddon _serverAddon;
     private static object _listServerAddon;
@@ -17,6 +21,81 @@ internal static class ListRuntimeIntegration {
     private static GameObject _retryRunnerObject;
 
     public static bool IsInstalled => HkmpRuntimeResolver.FindType("HKMP.List.ListMod", "ListMod") != null;
+
+    public static void InstallMenuIntegration() {
+       UIManager.EditMenus -= RemoveMoreTeamsSettingsButton;
+       UIManager.EditMenus += RemoveMoreTeamsSettingsButton;
+    }
+
+    private static void RemoveMoreTeamsSettingsButton() {
+        if (!IsInstalled) {
+            return;
+        }
+
+        var settingsButtons = Resources.FindObjectsOfTypeAll<GameObject>()
+            .Where(gameObject => gameObject != null
+                && gameObject.transform.parent != null
+                && string.Equals(gameObject.name, MoreTeamsSettingsButtonName, StringComparison.Ordinal))
+            .ToArray();
+
+        foreach (var settingsButton in settingsButtons) {
+            RemoveMenuButton(settingsButton);
+        }
+    }
+
+    private static void RemoveMenuButton(GameObject menuButton) {
+        var parent = menuButton.transform.parent;
+        if (parent == null) {
+            return;
+        }
+
+        var siblingIndex = menuButton.transform.GetSiblingIndex();
+        var parentRect = parent.GetComponent<RectTransform>();
+        if (parentRect != null) {
+            var size = parentRect.sizeDelta;
+            size.y = Math.Max(0f, size.y - ModMenuEntryHeight);
+            parentRect.sizeDelta = size;
+        }
+
+        for (var index = siblingIndex + 1; index < parent.childCount; index++) {
+            var sibling = parent.GetChild(index).GetComponent<RectTransform>();
+            if (sibling == null) {
+                continue;
+            }
+
+            var position = sibling.anchoredPosition;
+            position.y += ModMenuEntryHeight;
+            sibling.anchoredPosition = position;
+        }
+
+        var selectables = new List<Selectable>();
+        for (var index = 0; index < parent.childCount; index++) {
+            var child = parent.GetChild(index);
+            if (child.gameObject == menuButton || !child.gameObject.activeSelf) {
+                continue;
+            }
+
+            var selectable = child.GetComponent<Selectable>();
+            if (selectable != null) {
+                selectables.Add(selectable);
+            }
+        }
+
+        for (var index = 0; index < selectables.Count; index++) {
+            var navigation = selectables[index].navigation;
+            navigation.mode = Navigation.Mode.Explicit;
+            navigation.selectOnUp = selectables.Count > 1
+                ? selectables[(index + selectables.Count - 1) % selectables.Count]
+                : null;
+            navigation.selectOnDown = selectables.Count > 1
+                ? selectables[(index + 1) % selectables.Count]
+                : null;
+            selectables[index].navigation = navigation;
+        }
+
+        menuButton.SetActive(false);
+        UnityEngine.Object.Destroy(menuButton);
+    }
 
     public static bool IsAvailable => HasListModInstance() &&
         HkmpRuntimeResolver.FindType("HKMP.List.Shared.TeamSettingsData", "TeamSettingsData") != null &&
@@ -68,6 +147,7 @@ internal static class ListRuntimeIntegration {
 
     internal static void RetryPendingIntegrations() {
         FindRegisteredListAddon();
+        RemoveMoreTeamsSettingsButton();
     }
 
     public static bool CanManageTeams(object player) {

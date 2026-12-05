@@ -15,7 +15,7 @@ public sealed class HKMPMoreTeams : Mod, IMenuMod, IGlobalSettings<MoreTeamsGlob
 	public static MoreTeamsGlobalSettings GlobalSettings { get; private set; } = new MoreTeamsGlobalSettings();
 
     public override string GetVersion() {
-        return "1.0.0.0";
+        return "1.0.1.1";
     }
 
     public bool ToggleButtonInsideMenu => false;
@@ -50,6 +50,8 @@ public sealed class HKMPMoreTeams : Mod, IMenuMod, IGlobalSettings<MoreTeamsGlob
         if (GlobalSettings == null) {
             GlobalSettings = new MoreTeamsGlobalSettings();
         }
+
+        ListRuntimeIntegration.InstallMenuIntegration();
 
         if (!_clientAddonRegistered) {
             try {

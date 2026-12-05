@@ -24,7 +24,7 @@ public sealed class MoreTeamsClientAddon : ClientAddon {
     private bool _hasReceivedCatalog;
 
     protected override string Name => "HKMP.MoreTeams";
-    protected override string Version => "1.0.0.0";
+    protected override string Version => "1.0.1.1";
     public override bool NeedsNetwork => true;
 
     public override void Initialize(IClientApi clientApi) {
@@ -58,7 +58,7 @@ public sealed class MoreTeamsClientAddon : ClientAddon {
         _api.ClientManager.PlayerEnterSceneEvent += RefreshPlayerColor;
         TeamColorService.StartRefreshRunner(this);
         var addonAssembly = typeof(MoreTeamsClientAddon).Assembly;
-        Logger.Info("HKMP.MoreTeams client addon initialized; version 1.0.0.0; assembly: " + addonAssembly.FullName + "; path: " + addonAssembly.Location + "; client manager type: " + _api.ClientManager.GetType().AssemblyQualifiedName);
+        Logger.Info("HKMP.MoreTeams client addon initialized; version 1.0.1.1; assembly: " + addonAssembly.FullName + "; path: " + addonAssembly.Location + "; client manager type: " + _api.ClientManager.GetType().AssemblyQualifiedName);
     }
 
     internal static MoreTeamsClientAddon Instance => _instance;
